@@ -1,0 +1,16 @@
+{
+    "training_samples": 73566,
+    "validation_samples": 12983,
+    "epochs": 10,
+    "batch_size": 64,
+    "results": {
+        "SimpleRNN": {
+            "loss": 6.160489082336426,
+            "accuracy": 0.09928368031978607
+        },
+        "LSTM": {
+            "loss": 6.199942588806152,
+            "accuracy": 0.10405915230512619
+        }
+    }
+}

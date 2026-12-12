@@ -1,0 +1,7 @@
+{
+    "vocab_size": 8215,
+    "max_len": 20,
+    "embedding_dim": 50,
+    "rnn_units": 128,
+    "dataset": "qoute_dataset.csv"
+}
