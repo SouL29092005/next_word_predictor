@@ -4,6 +4,11 @@ Next Word Prediction using SimpleRNN and LSTM
 Dataset: quote_dataset.csv
 """
 
+import os
+
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+
 from pathlib import Path
 import json
 import pickle
@@ -13,12 +18,18 @@ import pandas as pd
 import tensorflow as tf
 
 from sklearn.model_selection import train_test_split
+from custom_layers import MaskAwareSimpleRNN, MaskAwareLSTM
 
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Embedding, SimpleRNN, LSTM, Dense
-from tensorflow.keras.preprocessing.text import Tokenizer
-from tensorflow.keras.preprocessing.sequence import pad_sequences
-from tensorflow.keras.callbacks import EarlyStopping
+keras = tf.keras
+
+Sequential = keras.Sequential
+Embedding = keras.layers.Embedding
+SimpleRNN = keras.layers.SimpleRNN
+LSTM = keras.layers.LSTM
+Dense = keras.layers.Dense
+Tokenizer = keras.preprocessing.text.Tokenizer
+pad_sequences = keras.preprocessing.sequence.pad_sequences
+EarlyStopping = keras.callbacks.EarlyStopping
 
 
 # --------------------------------------------------
@@ -142,35 +153,40 @@ def prepare_training_data(quotes):
 # 4. Build Model
 # --------------------------------------------------
 
+
+
+
 def build_model(model_type, vocab_size):
 
-    model = Sequential(name=f"{model_type}_model")
+    inputs = keras.Input(shape=(MAX_LEN,), dtype="int32")
 
-    model.add(
-        Embedding(
-            input_dim=vocab_size,
-            output_dim=EMBEDDING_DIM,
-            mask_zero=True
-        )
-    )
+    x = Embedding(
+        input_dim=vocab_size,
+        output_dim=EMBEDDING_DIM,
+        mask_zero=False
+    )(inputs)
+
+    mask = keras.ops.not_equal(inputs, 0)
 
     if model_type == "SimpleRNN":
-
-        model.add(
-            SimpleRNN(units=RNN_UNITS)
-        )
+        x = MaskAwareSimpleRNN(
+            units=RNN_UNITS
+        )(x, mask=mask)
 
     elif model_type == "LSTM":
+        x = MaskAwareLSTM(
+            units=RNN_UNITS
+        )(x, mask=mask)
 
-        model.add(
-            LSTM(units=RNN_UNITS)
-        )
+    outputs = Dense(
+        units=vocab_size,
+        activation="softmax"
+    )(x)
 
-    model.add(
-        Dense(
-            units=vocab_size,
-            activation="softmax"
-        )
+    model = keras.Model(
+        inputs=inputs,
+        outputs=outputs,
+        name=f"{model_type}_model"
     )
 
     model.compile(
@@ -180,7 +196,6 @@ def build_model(model_type, vocab_size):
     )
 
     return model
-
 
 def predict_next_words(text, model, tokenizer, max_len, top_k=5):
     """Return ranked next-word predictions for a text prompt."""

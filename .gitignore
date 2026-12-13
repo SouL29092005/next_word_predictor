@@ -1,8 +1,47 @@
+# Python virtual environments
 .venv/
+venv/
+env/
+
+# Python caches and test output
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
-.env
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+htmlcov/
 
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# TensorFlow / training logs
+logs/
+checkpoints/
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.code-workspace
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Frontend dependencies and build output
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
+
+# Local logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

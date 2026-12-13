@@ -2,10 +2,20 @@ import json
 import pickle
 from pathlib import Path
 
+import os
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+
 import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
-from tensorflow.keras.models import load_model
-from tensorflow.keras.preprocessing.sequence import pad_sequences
+from custom_layers import MaskAwareSimpleRNN
+import tensorflow as tf
+
+keras = tf.keras
+
+load_model = tf.keras.models.load_model
+pad_sequences = tf.keras.preprocessing.sequence.pad_sequences
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -13,6 +23,25 @@ ARTIFACT_DIR = BASE_DIR / "artifacts"
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 
 app = Flask(__name__)
+
+CUSTOM_OBJECTS = {
+    "MaskAwareSimpleRNN": MaskAwareSimpleRNN,
+    "NextWord>MaskAwareSimpleRNN": MaskAwareSimpleRNN
+}
+
+MODELS = {}
+
+def initialize_models():
+    MODELS["SimpleRNN"] = load_model(
+        ARTIFACT_DIR / "simple_rnn_model.keras",
+        custom_objects=CUSTOM_OBJECTS,
+        compile=False
+    )
+
+    MODELS["LSTM"] = load_model(
+        ARTIFACT_DIR / "lstm_model.keras",
+        compile=False
+    )
 
 
 @app.after_request
@@ -68,7 +97,16 @@ def predict(text, model_name, top_k):
             "Run `python train_model.py` first."
         )
 
-    model = load_model(model_path)
+    custom_objects = {
+        "MaskAwareSimpleRNN": MaskAwareSimpleRNN,
+        "NextWord>MaskAwareSimpleRNN": MaskAwareSimpleRNN
+    }
+
+    model = load_model(
+        model_path,
+        custom_objects=custom_objects,
+        compile=False
+    )
     sequence = tokenizer.texts_to_sequences([text.lower()])[0]
     padded = pad_sequences(
         [sequence],
